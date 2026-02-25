@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Katakana Practice (114) — Kana ⇄ Romaji</title>
+  <style>
+    :root {
+      --bg1:#d4fcff; --bg2:#f8d0ff;
+      --front1:#b7f8db; --front2:#50a7c2;
+      --back1:#fddb92;  --back2:#d1fdff;
+      --btn:#6a1b9a; --btn2:#4a148c;
+      --text:#111;
+    }
+    body{
+      font-family: system-ui,-apple-system,"Segoe UI",sans-serif;
+      margin:0; padding:18px;
+      background:linear-gradient(135deg,var(--bg1),var(--bg2));
+      color:var(--text);
+      display:flex; flex-direction:column; align-items:center;
+      min-height:100vh;
+      transition:.25s;
+    }
+    body.dark{
+      background:radial-gradient(circle at top,#1f1b24,#0f0f12);
+      color:#fff;
+    }
+    h2{ margin:6px 0 10px; font-size:22px; }
+
+    .topbar{
+      width:min(980px,100%);
+      display:flex; flex-direction:column; align-items:center;
+      gap:10px; margin-bottom:12px;
+    }
+    .modes{
+      width:100%; display:flex; flex-wrap:wrap; gap:8px;
+      justify-content:center;
+    }
+    .mode-btn{
+      background:rgba(255,255,255,0.86);
+      border:1px solid rgba(0,0,0,0.08);
+      color:#111;
+      padding:8px 10px;
+      border-radius:12px;
+      cursor:pointer;
+      font-size:14px;
+    }
+    body.dark .mode-btn{
+      background:rgba(255,255,255,0.10);
+      border:1px solid rgba(255,255,255,0.14);
+      color:#fff;
+    }
+    .mode-btn.active{
+      outline:3px solid rgba(106,27,154,0.30);
+      background:rgba(106,27,154,0.16);
+    }
+    .countInfo{ font-size:14px; opacity:.9; text-align:center; }
+
+    .card-container{
+      width:min(560px,100%);
+      display:flex; justify-content:center;
+      margin:6px 0 12px;
+    }
+    .card{
+      width:min(460px,100%);
+      height:360px;
+      border-radius:18px;
+      position:relative;
+      cursor:pointer;
+      user-select:none;
+      box-shadow:0 12px 30px rgba(0,0,0,0.18);
+      overflow:hidden;
+    }
+    body.dark .card{ box-shadow:0 16px 38px rgba(0,0,0,0.35); }
+
+    /* No-3D flip (reliable across browsers) */
+    .face{
+      position:absolute; inset:0;
+      display:flex; flex-direction:column;
+      justify-content:center; align-items:center;
+      padding:18px;
+      border-radius:18px;
+      gap:10px;
+      transition:opacity .22s ease, transform .22s ease;
+    }
+    .front{
+      background:linear-gradient(135deg,var(--front1),var(--front2));
+      opacity:1;
+      transform:scale(1);
+      z-index:2;
+    }
+    .back{
+      background:linear-gradient(135deg,var(--back1),var(--back2));
+      opacity:0;
+      transform:scale(0.985);
+      z-index:1;
+    }
+    .card.show-back .front{
+      opacity:0;
+      transform:scale(0.985);
+      pointer-events:none;
+    }
+    .card.show-back .back{
+      opacity:1;
+      transform:scale(1);
+      z-index:3;
+    }
+
+    .tag{
+      position:absolute; top:12px; left:12px;
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      background:rgba(255,255,255,0.75);
+      border:1px solid rgba(0,0,0,0.08);
+      color:#111;
+    }
+    body.dark .tag{
+      background:rgba(0,0,0,0.25);
+      border:1px solid rgba(255,255,255,0.12);
+      color:#fff;
+    }
+
+    .kana{ font-size:120px; font-weight:900; line-height:1; }
+    .romaji{ font-size:64px; font-weight:900; line-height:1.1; }
+    .hint{ font-size:16px; opacity:.9; text-align:center; }
+
+    .controls{
+      width:min(980px,100%);
+      display:flex; flex-wrap:wrap;
+      gap:10px; justify-content:center;
+      margin:6px 0;
+    }
+    button{
+      padding:10px 14px;
+      font-size:14px;
+      border:none;
+      border-radius:12px;
+      cursor:pointer;
+      background:var(--btn);
+      color:white;
+      box-shadow:0 10px 20px rgba(106,27,154,0.22);
+    }
+    button:hover{ background:var(--btn2); }
+    .secondary{
+      background:rgba(0,0,0,0.12);
+      color:#111;
+      box-shadow:none;
+      border:1px solid rgba(0,0,0,0.10);
+    }
+    body.dark .secondary{
+      background:rgba(255,255,255,0.10);
+      color:#fff;
+      border:1px solid rgba(255,255,255,0.14);
+    }
+    .progress{ margin-top:8px; font-size:14px; opacity:0.9; }
+
+    @media (max-width:480px){
+      body{ padding:14px; }
+      .card{ height:320px; }
+      .kana{ font-size:105px; }
+      .romaji{ font-size:54px; }
+    }
+  </style>
+</head>
+<body>
+  <h2>Katakana Practice</h2>
+
+  <div class="topbar">
+    <div class="modes" id="modes"></div>
+    <div class="countInfo" id="countInfo"></div>
+  </div>
+
+  <div class="card-container">
+    <div class="card" id="card" onclick="toggleFace()" role="button" aria-label="Flashcard">
+      <div class="face front">
+        <div class="tag" id="tagFront">BASIC</div>
+        <div class="kana" id="kanaFront">ア</div>
+      </div>
+      <div class="face back">
+        <div class="tag">ROMAJI</div>
+        <div class="romaji" id="romajiBack">a</div>
+        <div class="hint" id="hintBack"></div>
+        <div class="controls" style="margin-top:6px;">
+          <button onclick="playAudio(event,false)">🔊 Pronounce</button>
+          <button class="secondary" onclick="playAudio(event,true)">🐢 Slow</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="prevCard(event)">⏮️ Previous</button>
+    <button onclick="nextCard(event)">⏭️ Next</button>
+    <button onclick="shuffleDeck(event)">🔀 Shuffle</button>
+    <button class="secondary" onclick="toggleDarkMode(event)">🌓 Dark Mode</button>
+  </div>
+
+  <div class="progress" id="progress"></div>
+
+  <script>
+    const ALL_CARDS = [
+      // Basic 46
+      { kana:"ア", romaji:"a", group:"basic", hint:"" },
+      { kana:"イ", romaji:"i", group:"basic", hint:"" },
+      { kana:"ウ", romaji:"u", group:"basic", hint:"" },
+      { kana:"エ", romaji:"e", group:"basic", hint:"" },
+      { kana:"オ", romaji:"o", group:"basic", hint:"" },
+
+      { kana:"カ", romaji:"ka", group:"basic", hint:"" },
+      { kana:"キ", romaji:"ki", group:"basic", hint:"" },
+      { kana:"ク", romaji:"ku", group:"basic", hint:"" },
+      { kana:"ケ", romaji:"ke", group:"basic", hint:"" },
+      { kana:"コ", romaji:"ko", group:"basic", hint:"" },
+
+      { kana:"サ", romaji:"sa", group:"basic", hint:"" },
+      { kana:"シ", romaji:"shi", group:"basic", hint:"" },
+      { kana:"ス", romaji:"su", group:"basic", hint:"" },
+      { kana:"セ", romaji:"se", group:"basic", hint:"" },
+      { kana:"ソ", romaji:"so", group:"basic", hint:"" },
+
+      { kana:"タ", romaji:"ta", group:"basic", hint:"" },
+      { kana:"チ", romaji:"chi", group:"basic", hint:"" },
+      { kana:"ツ", romaji:"tsu", group:"basic", hint:"" },
+      { kana:"テ", romaji:"te", group:"basic", hint:"" },
+      { kana:"ト", romaji:"to", group:"basic", hint:"" },
+
+      { kana:"ナ", romaji:"na", group:"basic", hint:"" },
+      { kana:"ニ", romaji:"ni", group:"basic", hint:"" },
+      { kana:"ヌ", romaji:"nu", group:"basic", hint:"" },
+      { kana:"ネ", romaji:"ne", group:"basic", hint:"" },
+      { kana:"ノ", romaji:"no", group:"basic", hint:"" },
+
+      { kana:"ハ", romaji:"ha", group:"basic", hint:"" },
+      { kana:"ヒ", romaji:"hi", group:"basic", hint:"" },
+      { kana:"フ", romaji:"fu", group:"basic", hint:"" },
+      { kana:"ヘ", romaji:"he", group:"basic", hint:"" },
+      { kana:"ホ", romaji:"ho", group:"basic", hint:"" },
+
+      { kana:"マ", romaji:"ma", group:"basic", hint:"" },
+      { kana:"ミ", romaji:"mi", group:"basic", hint:"" },
+      { kana:"ム", romaji:"mu", group:"basic", hint:"" },
+      { kana:"メ", romaji:"me", group:"basic", hint:"" },
+      { kana:"モ", romaji:"mo", group:"basic", hint:"" },
+
+      { kana:"ヤ", romaji:"ya", group:"basic", hint:"" },
+      { kana:"ユ", romaji:"yu", group:"basic", hint:"" },
+      { kana:"ヨ", romaji:"yo", group:"basic", hint:"" },
+
+      { kana:"ラ", romaji:"ra", group:"basic", hint:"" },
+      { kana:"リ", romaji:"ri", group:"basic", hint:"" },
+      { kana:"ル", romaji:"ru", group:"basic", hint:"" },
+      { kana:"レ", romaji:"re", group:"basic", hint:"" },
+      { kana:"ロ", romaji:"ro", group:"basic", hint:"" },
+
+      { kana:"ワ", romaji:"wa", group:"basic", hint:"" },
+      { kana:"ヲ", romaji:"o", group:"basic", hint:"(wo particle → 'o')" },
+      { kana:"ン", romaji:"n", group:"basic", hint:"" },
+
+      // Dakuten 20 (ga/za/da/ba)
+      { kana:"ガ", romaji:"ga", group:"dakuten", hint:"" },
+      { kana:"ギ", romaji:"gi", group:"dakuten", hint:"" },
+      { kana:"グ", romaji:"gu", group:"dakuten", hint:"" },
+      { kana:"ゲ", romaji:"ge", group:"dakuten", hint:"" },
+      { kana:"ゴ", romaji:"go", group:"dakuten", hint:"" },
+
+      { kana:"ザ", romaji:"za", group:"dakuten", hint:"" },
+      { kana:"ジ", romaji:"ji", group:"dakuten", hint:"" },
+      { kana:"ズ", romaji:"zu", group:"dakuten", hint:"" },
+      { kana:"ゼ", romaji:"ze", group:"dakuten", hint:"" },
+      { kana:"ゾ", romaji:"zo", group:"dakuten", hint:"" },
+
+      { kana:"ダ", romaji:"da", group:"dakuten", hint:"" },
+      { kana:"ヂ", romaji:"ji", group:"dakuten", hint:"rare" },
+      { kana:"ヅ", romaji:"zu", group:"dakuten", hint:"rare" },
+      { kana:"デ", romaji:"de", group:"dakuten", hint:"" },
+      { kana:"ド", romaji:"do", group:"dakuten", hint:"" },
+
+      { kana:"バ", romaji:"ba", group:"dakuten", hint:"" },
+      { kana:"ビ", romaji:"bi", group:"dakuten", hint:"" },
+      { kana:"ブ", romaji:"bu", group:"dakuten", hint:"" },
+      { kana:"ベ", romaji:"be", group:"dakuten", hint:"" },
+      { kana:"ボ", romaji:"bo", group:"dakuten", hint:"" },
+
+      // Handakuten 5
+      { kana:"パ", romaji:"pa", group:"handakuten", hint:"" },
+      { kana:"ピ", romaji:"pi", group:"handakuten", hint:"" },
+      { kana:"プ", romaji:"pu", group:"handakuten", hint:"" },
+      { kana:"ペ", romaji:"pe", group:"handakuten", hint:"" },
+      { kana:"ポ", romaji:"po", group:"handakuten", hint:"" },
+
+      // Combo 33
+      { kana:"キャ", romaji:"kya", group:"combo", hint:"キ + ャ" },
+      { kana:"キュ", romaji:"kyu", group:"combo", hint:"キ + ュ" },
+      { kana:"キョ", romaji:"kyo", group:"combo", hint:"キ + ョ" },
+
+      { kana:"シャ", romaji:"sha", group:"combo", hint:"シ + ャ" },
+      { kana:"シュ", romaji:"shu", group:"combo", hint:"シ + ュ" },
+      { kana:"ショ", romaji:"sho", group:"combo", hint:"シ + ョ" },
+
+      { kana:"チャ", romaji:"cha", group:"combo", hint:"チ + ャ" },
+      { kana:"チュ", romaji:"chu", group:"combo", hint:"チ + ュ" },
+      { kana:"チョ", romaji:"cho", group:"combo", hint:"チ + ョ" },
+
+      { kana:"ニャ", romaji:"nya", group:"combo", hint:"ニ + ャ" },
+      { kana:"ニュ", romaji:"nyu", group:"combo", hint:"ニ + ュ" },
+      { kana:"ニョ", romaji:"nyo", group:"combo", hint:"ニ + ョ" },
+
+      { kana:"ヒャ", romaji:"hya", group:"combo", hint:"ヒ + ャ" },
+      { kana:"ヒュ", romaji:"hyu", group:"combo", hint:"ヒ + ュ" },
+      { kana:"ヒョ", romaji:"hyo", group:"combo", hint:"ヒ + ョ" },
+
+      { kana:"ミャ", romaji:"mya", group:"combo", hint:"ミ + ャ" },
+      { kana:"ミュ", romaji:"myu", group:"combo", hint:"ミ + ュ" },
+      { kana:"ミョ", romaji:"myo", group:"combo", hint:"ミ + ョ" },
+
+      { kana:"リャ", romaji:"rya", group:"combo", hint:"リ + ャ" },
+      { kana:"リュ", romaji:"ryu", group:"combo", hint:"リ + ュ" },
+      { kana:"リョ", romaji:"ryo", group:"combo", hint:"リ + ョ" },
+
+      { kana:"ギャ", romaji:"gya", group:"combo", hint:"ギ + ャ" },
+      { kana:"ギュ", romaji:"gyu", group:"combo", hint:"ギ + ュ" },
+      { kana:"ギョ", romaji:"gyo", group:"combo", hint:"ギ + ョ" },
+
+      { kana:"ジャ", romaji:"ja", group:"combo", hint:"ジ + ャ" },
+      { kana:"ジュ", romaji:"ju", group:"combo", hint:"ジ + ュ" },
+      { kana:"ジョ", romaji:"jo", group:"combo", hint:"ジ + ョ" },
+
+      { kana:"ビャ", romaji:"bya", group:"combo", hint:"ビ + ャ" },
+      { kana:"ビュ", romaji:"byu", group:"combo", hint:"ビ + ュ" },
+      { kana:"ビョ", romaji:"byo", group:"combo", hint:"ビ + ョ" },
+
+      { kana:"ピャ", romaji:"pya", group:"combo", hint:"ピ + ャ" },
+      { kana:"ピュ", romaji:"pyu", group:"combo", hint:"ピ + ュ" },
+      { kana:"ピョ", romaji:"pyo", group:"combo", hint:"ピ + ョ" },
+
+      // Small kana 10
+      { kana:"ッ", romaji:"(small tsu)", group:"small", hint:"pause / double consonant" },
+      { kana:"ャ", romaji:"(small ya)", group:"small", hint:"used in combos" },
+      { kana:"ュ", romaji:"(small yu)", group:"small", hint:"used in combos" },
+      { kana:"ョ", romaji:"(small yo)", group:"small", hint:"used in combos" },
+      { kana:"ァ", romaji:"(small a)", group:"small", hint:"small vowel" },
+      { kana:"ィ", romaji:"(small i)", group:"small", hint:"small vowel" },
+      { kana:"ゥ", romaji:"(small u)", group:"small", hint:"small vowel" },
+      { kana:"ェ", romaji:"(small e)", group:"small", hint:"small vowel" },
+      { kana:"ォ", romaji:"(small o)", group:"small", hint:"small vowel" },
+      { kana:"ヮ", romaji:"(small wa)", group:"small", hint:"small wa" }
+    ];
+
+    const MODES = [
+      { key:"all", label:"All (114)" },
+      { key:"basic", label:"Basic 46" },
+      { key:"dakuten", label:"Dakuten (゛)" },
+      { key:"handakuten", label:"Handakuten (゜)" },
+      { key:"combo", label:"Combo (ャュョ)" },
+      { key:"small", label:"Small kana" }
+    ];
+
+    let activeMode="all";
+    let deck=[];
+    let index=0;
+
+    const cardEl=document.getElementById("card");
+    const kanaFront=document.getElementById("kanaFront");
+    const romajiBack=document.getElementById("romajiBack");
+    const hintBack=document.getElementById("hintBack");
+    const progressEl=document.getElementById("progress");
+    const countInfo=document.getElementById("countInfo");
+    const tagFront=document.getElementById("tagFront");
+
+    function buildDeck(modeKey){
+      if(modeKey==="all") return [...ALL_CARDS];
+      return ALL_CARDS.filter(c=>c.group===modeKey);
+    }
+
+    function renderModes(){
+      const container=document.getElementById("modes");
+      container.innerHTML="";
+      MODES.forEach(m=>{
+        const b=document.createElement("button");
+        b.className="mode-btn"+(m.key===activeMode?" active":"");
+        b.textContent=m.label;
+        b.onclick=(e)=>{ e.stopPropagation(); setMode(m.key); };
+        container.appendChild(b);
+      });
+    }
+
+    function setMode(modeKey){
+      activeMode=modeKey;
+      deck=buildDeck(modeKey);
+      index=0;
+      renderModes();
+      updateCard();
+      updateCounts();
+    }
+
+    function updateCounts(){
+      const m=MODES.find(x=>x.key===activeMode);
+      const label=m?m.label:activeMode;
+      countInfo.textContent="Current set: "+label+" • Cards: "+deck.length;
+    }
+
+    function updateCard(){
+      const c=deck[index];
+      kanaFront.textContent=c.kana;
+      romajiBack.textContent=c.romaji;
+      hintBack.textContent=c.hint||"";
+      tagFront.textContent=c.group.toUpperCase();
+      cardEl.classList.remove("show-back");
+      progressEl.textContent="Card "+(index+1)+" of "+deck.length;
+    }
+
+    function toggleFace(){ cardEl.classList.toggle("show-back"); }
+
+    function nextCard(e){
+      if(e) e.stopPropagation();
+      index=(index+1)%deck.length;
+      updateCard();
+    }
+
+    function prevCard(e){
+      if(e) e.stopPropagation();
+      index=(index-1+deck.length)%deck.length;
+      updateCard();
+    }
+
+    function shuffleDeck(e){
+      if(e) e.stopPropagation();
+      for(let i=deck.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [deck[i],deck[j]]=[deck[j],deck[i]];
+      }
+      index=0;
+      updateCard();
+    }
+
+    function playAudio(e,slow){
+      e.stopPropagation();
+      const c=deck[index];
+      const utter=new SpeechSynthesisUtterance(c.kana);
+      utter.lang="ja-JP";
+      utter.rate=slow?0.7:1.0;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utter);
+    }
+
+    function toggleDarkMode(e){
+      if(e) e.stopPropagation();
+      document.body.classList.toggle("dark");
+    }
+
+    // init
+    deck=buildDeck(activeMode);
+    renderModes();
+    updateCounts();
+    updateCard();
+  </script>
+</body>
+</html>
